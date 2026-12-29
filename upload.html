@@ -193,6 +193,34 @@
   </aside>
 
   <main style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+    <section class="card" style="border-color:rgba(212,175,96,0.45);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:0.74rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);">All 32 Chapters Combined</div>
+          <h2 style="margin:2px 0 0;font-size:1.22rem;">Copy Entire Book At Once</h2>
+          <div class="hint" id="fullBookStats">60,388 words &#8226; One paste for Google Docs, Word, AO3, or FF.net</div>
+        </div>
+        <div class="btn-row" style="margin:0;">
+          <a class="btn" href="im-busy-book3-full.txt" download>&#8595; Full .txt</a>
+          <a class="btn" href="im-busy-book3-full.html" download>&#8595; Full .html</a>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn primary" id="copyAllRichBtn">Copy Entire Book (Rich Text)</button>
+        <button class="btn" id="copyAllPlainBtn">Copy Entire Book (Plain Text)</button>
+        <button class="btn" id="copyAllHtmlBtn">Copy Entire Book (Clean HTML)</button>
+        <button class="btn" id="toggleAllPreviewBtn">Show / Select All Box</button>
+      </div>
+      <div id="allPreviewWrap" style="display:none;margin-top:10px;">
+        <div class="tabs">
+          <button class="btn tab active" data-allmode="plain">Full Plain Text</button>
+          <button class="btn tab" data-allmode="html">Full Clean HTML</button>
+          <button class="btn" id="selectAllBookBtn" style="margin-left:auto;">Select All</button>
+        </div>
+        <textarea class="preview" id="allPreviewBox" readonly style="min-height:280px;"></textarea>
+      </div>
+    </section>
+
     <section class="card">
       <details class="meta-panel" open>
         <summary>Story Info, Summary &amp; Tags (Click to collapse)</summary>
@@ -413,6 +441,44 @@ document.querySelectorAll('.tab').forEach(btn => {
     previewMode = btn.dataset.mode;
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === btn));
     previewBox.value = previewMode === 'html' ? CHAPTERS[idx].html : CHAPTERS[idx].plain;
+  });
+});
+
+let fullMode = 'plain';
+function getFullPlain() {
+  return CHAPTERS.map(ch => `${ch.fullTitle}\n${'='.repeat(ch.fullTitle.length)}\n\n${ch.plain}`).join('\n\n\n');
+}
+function getFullHtml() {
+  return CHAPTERS.map(ch => `<h2>${ch.fullTitle.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</h2>\n\n${ch.html}`).join('\n\n');
+}
+function updateFullPreview() {
+  const box = document.getElementById('allPreviewBox');
+  box.value = fullMode === 'html' ? getFullHtml() : getFullPlain();
+}
+
+const fullPlainLen = getFullPlain().length;
+document.getElementById('fullBookStats').textContent =
+  `${META.totalWords.toLocaleString()} words • ${fullPlainLen.toLocaleString()} characters • One paste for Google Docs, Word, AO3, or FF.net`;
+
+document.getElementById('copyAllRichBtn').addEventListener('click', () => copyRich(getFullHtml(), getFullPlain()));
+document.getElementById('copyAllPlainBtn').addEventListener('click', () => copyText(getFullPlain(), 'Entire book (plain text) copied'));
+document.getElementById('copyAllHtmlBtn').addEventListener('click', () => copyText(getFullHtml(), 'Entire book (HTML) copied'));
+document.getElementById('toggleAllPreviewBtn').addEventListener('click', () => {
+  const wrap = document.getElementById('allPreviewWrap');
+  const opening = wrap.style.display === 'none';
+  wrap.style.display = opening ? 'block' : 'none';
+  if (opening) updateFullPreview();
+});
+document.getElementById('selectAllBookBtn').addEventListener('click', () => {
+  const box = document.getElementById('allPreviewBox');
+  box.focus();
+  box.select();
+});
+document.querySelectorAll('[data-allmode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    fullMode = btn.dataset.allmode;
+    document.querySelectorAll('[data-allmode]').forEach(t => t.classList.toggle('active', t === btn));
+    updateFullPreview();
   });
 });
 
