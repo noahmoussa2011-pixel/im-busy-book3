@@ -60,6 +60,70 @@
   let prefs = loadPrefs();
   applyPrefs(prefs);
 
+  // Privacy-friendly live visitor counter (Abacus JSON API)
+  const COUNTER_BASE = "https://abacus.jasoncameron.dev";
+  const COUNTER_NS = "im-busy-saga-2026";
+  const isStatsPage = window.location.pathname.endsWith("/stats.html") || window.STATS_PAGE === true;
+
+  function fetchCount(action, key) {
+    return fetch(`${COUNTER_BASE}/${action}/${COUNTER_NS}/${key}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => (d && typeof d.value === "number" ? d.value : null))
+      .catch(() => null);
+  }
+
+  function showVisitorBadge(val) {
+    if (typeof val !== "number") return;
+    const text = `${val.toLocaleString()} ${val === 1 ? "visitor" : "visitors"}`;
+    document.querySelectorAll(".live-visitor-count").forEach(el => {
+      el.textContent = text;
+    });
+  }
+
+  if (!isStatsPage) {
+    const UNIQUE_FLAG = "im_busy_u_v1";
+    const SITE_SESS = "im_busy_s_v1";
+    let alreadyUnique = false;
+    let alreadySession = false;
+    try {
+      alreadyUnique = localStorage.getItem(UNIQUE_FLAG) === "1";
+      alreadySession = sessionStorage.getItem(SITE_SESS) === "1";
+    } catch (_) {}
+
+    if (!alreadyUnique) {
+      fetchCount("hit", "unique_visitors").then(v => {
+        if (v !== null) {
+          try { localStorage.setItem(UNIQUE_FLAG, "1"); } catch (_) {}
+          showVisitorBadge(v);
+        }
+      });
+    } else {
+      fetchCount("get", "unique_visitors").then(showVisitorBadge);
+    }
+
+    if (!alreadySession) {
+      fetchCount("hit", "site_views").then(v => {
+        if (v !== null) {
+          try { sessionStorage.setItem(SITE_SESS, "1"); } catch (_) {}
+        }
+      });
+    }
+
+    if (window.BOOK_DATA && window.BOOK_DATA.id) {
+      const bKey = `${window.BOOK_DATA.id}_views`;
+      const bFlag = `im_busy_b_${window.BOOK_DATA.id}_v1`;
+      let bDone = false;
+      try { bDone = sessionStorage.getItem(bFlag) === "1"; } catch (_) {}
+      if (!bDone) {
+        fetchCount("hit", bKey).then(v => {
+          if (v !== null) {
+            try { sessionStorage.setItem(bFlag, "1"); } catch (_) {}
+          }
+        });
+      }
+    }
+  }
+
   // Quick theme cycle button (used on Home & Reader)
   document.querySelectorAll("[data-cycle-theme]").forEach(btn => {
     btn.addEventListener("click", () => {

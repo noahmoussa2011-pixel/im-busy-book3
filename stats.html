@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visitor Stats — I'm Busy Parody Saga</title>
+  <meta name="description" content="Live visitor counts and per-book reading sessions for the I'm Busy Parody Saga." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">I'm Busy</span>
+        <span class="brand-sub">Site Stats</span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a class="nav-link" href="index.html">← Library</a>
+        <a class="visitor-chip" href="stats.html" title="Unique visitors"><span class="live-visitor-count">…</span></a>
+        <button type="button" class="icon-btn" data-cycle-theme title="Switch reading theme">Theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="stats-wrap">
+    <div class="stats-head">
+      <div>
+        <p class="hero-kicker" style="margin:0;">Live Reader Counter</p>
+        <h1>Visitor Stats</h1>
+      </div>
+      <button type="button" class="btn btn-sm" id="refresh-stats">Refresh</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Unique Visitors</div>
+        <div class="stat-big" id="stat-unique">—</div>
+        <div class="stat-sub">Distinct browsers/devices (counted once each)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Visits</div>
+        <div class="stat-big" id="stat-views">—</div>
+        <div class="stat-sub">Browser sessions across Library &amp; Books 3–7</div>
+      </div>
+    </div>
+
+    <section class="bar-panel" aria-labelledby="books-heading">
+      <h2 id="books-heading">Visits by Book</h2>
+      <div class="bar-list">
+        
+        <div class="bar-row" data-key="book3_views">
+          <div class="bar-top">
+            <a class="bar-label" href="book3.html">Book 3: I&#x27;m Busy</a>
+            <span class="bar-val" id="val-book3">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="bar-book3"></div></div>
+        </div>
+
+        <div class="bar-row" data-key="book4_views">
+          <div class="bar-top">
+            <a class="bar-label" href="book4.html">Book 4: Hostile Takeover</a>
+            <span class="bar-val" id="val-book4">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="bar-book4"></div></div>
+        </div>
+
+        <div class="bar-row" data-key="book5_views">
+          <div class="bar-top">
+            <a class="bar-label" href="book5.html">Book 5: New Management</a>
+            <span class="bar-val" id="val-book5">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="bar-book5"></div></div>
+        </div>
+
+        <div class="bar-row" data-key="book6_views">
+          <div class="bar-top">
+            <a class="bar-label" href="book6.html">Book 6: Paid in Full</a>
+            <span class="bar-val" id="val-book6">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="bar-book6"></div></div>
+        </div>
+
+        <div class="bar-row" data-key="book7_views">
+          <div class="bar-top">
+            <a class="bar-label" href="book7.html">Book 7: New York State of Drip</a>
+            <span class="bar-val" id="val-book7">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="bar-book7"></div></div>
+        </div>
+      </div>
+      <p class="stats-note" id="stats-updated">
+        Checking this page never increases your counts. Powered by a lightweight read-only counter API.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    I'm Busy Parody Saga · <a href="index.html" style="text-decoration:underline;">Back to Library</a>
+  </footer>
+
+  <script>window.STATS_PAGE = true;</script>
+  <script src="assets/reader.js"></script>
+  <script>
+  (function () {
+    const BASE = "https://abacus.jasoncameron.dev/get/im-busy-saga-2026";
+    const BOOK_IDS = ["book3", "book4", "book5", "book6", "book7"];
+
+    function getVal(key) {
+      return fetch(`${BASE}/${key}`, { cache: "no-store" })
+        .then(r => (r.ok ? r.json() : { value: 0 }))
+        .then(d => (d && typeof d.value === "number" ? d.value : 0))
+        .catch(() => 0);
+    }
+
+    async function load() {
+      const btn = document.getElementById("refresh-stats");
+      btn.disabled = true;
+      btn.textContent = "Loading…";
+      const [unique, views, ...books] = await Promise.all([
+        getVal("unique_visitors"),
+        getVal("site_views"),
+        ...BOOK_IDS.map(id => getVal(id + "_views"))
+      ]);
+      document.getElementById("stat-unique").textContent = unique.toLocaleString();
+      document.getElementById("stat-views").textContent = views.toLocaleString();
+      document.querySelectorAll(".live-visitor-count").forEach(el => {
+        el.textContent = `${unique.toLocaleString()} ${unique === 1 ? "visitor" : "visitors"}`;
+      });
+      const maxVal = Math.max(1, ...books);
+      BOOK_IDS.forEach((id, i) => {
+        const v = books[i];
+        document.getElementById("val-" + id).textContent = `${v.toLocaleString()} ${v === 1 ? "visit" : "visits"}`;
+        document.getElementById("bar-" + id).style.width = `${Math.round((v / maxVal) * 100)}%`;
+      });
+      document.getElementById("stats-updated").textContent =
+        `Updated ${new Date().toLocaleTimeString()} · Checking this page never increases your counts.`;
+      btn.disabled = false;
+      btn.textContent = "Refresh";
+    }
+
+    document.getElementById("refresh-stats").addEventListener("click", load);
+    load();
+  })();
+  </script>
+</body>
+</html>
